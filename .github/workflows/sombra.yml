@@ -1,0 +1,55 @@
+name: Verificación en sombra
+
+# Compara el clasificador mudado con el agrupador que hoy corre dentro de Informado, sobre las
+# últimas notas publicadas. Mientras Informado siga usando su propio agrupador, esto no cambia nada
+# en la app: solo avisa si las dos versiones dejan de dar lo mismo.
+on:
+  schedule:
+    - cron: "23 */6 * * *"   # cada 6 horas (el repositorio es privado: cuida los minutos gratis)
+  push:
+    branches: [main]
+    paths:
+      - "clasificador/**"
+      - "verificar.py"
+      - ".github/workflows/sombra.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Traer Informado (código, configuración y notas)
+        uses: actions/checkout@v4
+        with:
+          repository: nicoceijas/informado
+          path: informado
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt pytest
+
+      - name: Pruebas
+        run: python -m pytest -q tests
+
+      - name: Comparar con el agrupador de Informado
+        run: python verificar.py informado --salida verificacion/ultima.json
+
+      - name: Guardar el resultado
+        if: always()
+        run: |
+          [ -f verificacion/ultima.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add verificacion/ultima.json
+          git commit -q -m "Verificación en sombra: $(python -c 'import json;d=json.load(open("verificacion/ultima.json"));print("idéntico" if d["identico"] else "DISTINTO", d["informado_commit"])')" || exit 0
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
