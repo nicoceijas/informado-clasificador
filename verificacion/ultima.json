@@ -1,0 +1,18 @@
+{
+ "verificado": "2026-12-03T13:45:31+00:00",
+ "informado_commit": "664c515",
+ "hora_de_la_corrida": "2026-12-03T12:54:33+00:00",
+ "identico": true,
+ "archivos": {
+  "actual.json": true,
+  "notas_semana.json": true
+ },
+ "estadisticas": {
+  "notas_semana": 5166,
+  "grupos": 3311,
+  "temas": 494,
+  "historias": 424
+ },
+ "salida_viejo": "{\"notas_semana\": 5166, \"grupos\": 3311, \"temas\": 494, \"historias\": 424} propuestos: 12 hoy: 9 afecta: 7",
+ "salida_nuevo": "{\"notas_semana\": 5166, \"grupos\": 3311, \"temas\": 494, \"historias\": 424} propuestos: 12 hoy: 9 afecta: 7"
+}
