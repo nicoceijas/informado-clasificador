@@ -4,9 +4,8 @@ name: Procesar y publicar el JSON
 # resultado y lo publica en la rama `publicado` de este repositorio: actual.json, notas_semana.json
 # y origen.json. Informado lo va a leer de ahí.
 #
-# Etapa en sombra (desde el 4/12): Informado todavía genera su propio actual.json. Cada corrida
-# compara los dos (comparacion_sombra.json en la rama `publicado`) hasta que Nico apruebe que
-# Informado pase a consumir solo este JSON.
+# Desde el 4/12, Informado ya no arma temas: consume solo este JSON (workflow «Publicar» de
+# Informado). La etapa en sombra (comparar_sombra.py) terminó ese día.
 #
 # Cómo se avisan (decisión de Nico del 4/12): Informado lanza este workflow apenas guarda las notas,
 # y este lanza «Publicar» en Informado apenas publica. Usan la clave INFORMADO_AVISOS (secreto en
@@ -46,7 +45,6 @@ jobs:
             config
             datos/notas
             datos/ultima_recoleccion.json
-            datos/temas/actual.json
           sparse-checkout-cone-mode: false
 
       - name: Última publicación
@@ -64,10 +62,6 @@ jobs:
         run: |
           python procesar.py informado salida --anterior /tmp/anterior.json ${{ inputs.forzar && '--forzar' || '' }}
           echo "ESTADO=$(cat salida/estado)" >> "$GITHUB_ENV"
-
-      - name: Comparar con lo que genera Informado (etapa en sombra)
-        if: env.ESTADO == 'publicar'
-        run: python comparar_sombra.py salida informado salida/comparacion_sombra.json
 
       - name: Publicar en la rama «publicado»
         if: env.ESTADO == 'publicar'

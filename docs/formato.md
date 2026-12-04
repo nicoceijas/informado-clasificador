@@ -1,14 +1,13 @@
 # Formato entre las piezas de Informado
 
-Versión 3 · 4/12/2026. Describe lo que pasa hoy de una pieza a otra. Cualquier cambio en estos formatos se acuerda antes con Nico, porque rompe a quien lee.
+Versión 4 · 4/12/2026. Describe lo que pasa hoy de una pieza a otra. Cualquier cambio en estos formatos se acuerda antes con Nico, porque rompe a quien lee.
 
-Nombres (acordados el 4/12): el **clasificador** asigna la sección de cada nota (hoy, dentro del recolector, en `informado/clasificar.py`); el **agrupador** arma temas, historias y avisos (vive en `informado-procesamiento` y, desde el 4/12, Informado lo instala y lo corre en cada recolección). Dónde termina viviendo cada pieza se decide en la conversación sobre la estructura general.
+Nombres (acordados el 4/12): el **clasificador** asigna la sección de cada nota (hoy, dentro del recolector, en `informado/clasificar.py`); el **agrupador** arma temas, historias y avisos (vive y corre en `informado-procesamiento`, que publica el JSON; desde el 4/12, Informado solo lo consume). Dónde termina viviendo cada pieza se decide en la conversación sobre la estructura general.
 
 ```
-recolector + clasificador ──notas──▶ agrupador ──temas──▶ titulador ──títulos──▶ app
-(informado)                     (informado-procesamiento,  (informado-titulos)    (informado/app)
-                                 corre dentro de la
-                                 corrida de Informado)
+recolector + clasificador ──notas──▶ agrupador ──temas (JSON)──▶ app
+(informado)                     (informado-procesamiento,      (informado: «Publicar»)
+                                 rama `publicado`)       └──▶ titulador (informado-titulos, prueba)
      ▲                       │                                          ▲
      └──── configuración ────┘ (config/ en informado)                   │
                              └──────────────── temas ───────────────────┘
@@ -17,7 +16,8 @@ recolector + clasificador ──notas──▶ agrupador ──temas──▶ ti
 | Pieza | Repositorio | Lee | Escribe |
 | --- | --- | --- | --- |
 | Recolector y clasificador | `informado` (`informado/recolectar.py` y `clasificar.py`) | RSS, sitemaps y portadas de 9 diarios; `config/fuentes.yaml`, `config/temas.yaml` | `datos/notas/AAAA-MM-DD.json`, con la sección de cada nota en el campo `tema` |
-| Agrupador | `informado-procesamiento` (paquete `agrupador/`), instalado y corrido por `recolectar.yml` de Informado | `datos/notas/`, `config/` | `datos/temas/actual.json`, `datos/temas/notas_semana.json` |
+| Agrupador | `informado-procesamiento` (paquete `agrupador/`, workflow «Procesar y publicar el JSON») | `datos/notas/`, `datos/ultima_recoleccion.json` y `config/` de Informado | rama `publicado`: `actual.json`, `notas_semana.json`, `origen.json` |
+| Publicación | `informado` (workflow «Publicar», `informado/consumir.py`) | rama `publicado` de `informado-procesamiento` | `datos/temas/` (copia revisada) y la app en GitHub Pages |
 | Titulador (prueba) | `informado-titulos` | `datos/temas/actual.json` | todavía no publica (formato propuesto abajo) |
 | App | `informado` (`app/`) | `actual.json`, `notas_semana.json`, `indicadores.json`, `alertas_smn.json`, `tiempo.json` | nada (solo el teléfono del usuario) |
 
@@ -52,6 +52,8 @@ Las listas que están en el código (`TITULOS_SERVICIO`, `AFECTA`, `OTRA_CORTE`,
 
 ## 3. Temas (agrupador → app y titulador)
 
+Se publican en la rama `publicado` de `informado-procesamiento` e Informado los copia, revisados, a su `datos/temas/`.
+
 `datos/temas/actual.json`. Claves de primer nivel:
 
 | Clave | Qué es |
@@ -68,6 +70,8 @@ Las listas que están en el código (`TITULOS_SERVICIO`, `AFECTA`, `OTRA_CORTE`,
 Tema (`temas[]`): `id`, `titulo` (titular representativo), `terminos`, `seccion`, `seccion_nombre`, `puntaje`, `convergencia`, `jerarquia`, `diarios`, `n_notas`, `n_tapas_home`, `dias` (notas por día), `en_seguimiento`, `activo_hoy`, `puntaje_hoy`, `ultima`, `notas` (cada una: `id`, `diario`, `titulo`, `bajada`, `url`, `fecha`, `edicion_impresa`, `home_mejor_pos`).
 
 Historia (`historias[]`): `id`, `temas` (ids), `seccion`, `seccion_nombre`, `titulo` (rótulo automático de 3 palabras), `ultimo` (último titular), `n_diarios`, `n_notas`, `n_dias`, `desde`, `dias`, `hoy`, `convergencia`, `jerarquia`, `tapas`, `puntaje`, `puesto`, `feed` (por día, con eventos: `tema`, `titulo`, `fecha`, `notas`).
+
+`origen.json` (desde el 4/12): de qué recolección salió el JSON. Campos: `procesado`, `recoleccion_inicio`, `recoleccion_fin` (es también el `generado` de `actual.json`), `informado_commit`, `procesamiento_commit`, `estadisticas`. Informado lo usa para no publicar nunca un JSON más viejo que el que ya tiene.
 
 `datos/temas/notas_semana.json`: lista para la búsqueda, cada nota como `{i: id, d: diario, t: título, u: url, f: fecha (16 caracteres), s: sección}`.
 

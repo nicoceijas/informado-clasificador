@@ -4,7 +4,7 @@ Procesamiento de las notas de [Informado](https://github.com/nicoceijas/informad
 
 | Pieza | Qué hace | Estado |
 | --- | --- | --- |
-| **Agrupador** (`agrupador/`) | Une las notas que cuentan lo mismo en **temas**, une los temas de la semana en **historias**, ordena por impacto y detecta los avisos de «Antes de salir» y «Lo que viene». | **En producción desde el 4/12:** Informado lo instala desde la rama `main` en cada recolección. |
+| **Agrupador** (`agrupador/`) | Une las notas que cuentan lo mismo en **temas**, une los temas de la semana en **historias**, ordena por impacto y detecta los avisos de «Antes de salir» y «Lo que viene». | **En producción desde el 4/12:** corre acá y publica el JSON que consume Informado. |
 | **Clasificador** (`clasificador/`, todavía no está) | Le asigna a cada nota su **sección** de Informado (Política, Economía, Fútbol…, u «otros»). | Hoy vive dentro del recolector de Informado (`informado/clasificar.py`). Dónde va se decide en la conversación sobre la estructura general. |
 
 El formato que pasa de una pieza a otra está en [`docs/formato.md`](docs/formato.md).
@@ -21,9 +21,7 @@ Ojo: en los datos, cada nota guarda su sección en un campo que se llama `tema`.
 
 ## Cómo se usa
 
-Informado lo instala así en cada corrida (`recolectar.yml`): `pip install "informado-procesamiento @ git+https://github.com/nicoceijas/informado-procesamiento@main"`. Todo lo que se sube a `main` entra en la corrida siguiente, así que antes de subir hay que correr las pruebas.
-
-A mano:
+Todo lo que se sube a `main` entra en el procesamiento siguiente, así que antes de subir hay que correr las pruebas. A mano:
 
 ```
 pip install -r requirements.txt
@@ -38,14 +36,18 @@ python -m agrupador --notas RUTA/datos/notas --config RUTA/config --salida RUTA/
 2. **Mudanza sin cambios** — hecho. Se copió con los mínimos cambios para recibir las carpetas de afuera (`agrupador/config.py`, `agrupador/__main__.py`), con sus pruebas (`tests/`; la configuración de las pruebas es una copia, `config_pruebas/`, y la real sigue en Informado). Corrió en sombra del 3/12 al 4/12 y dio idéntico byte a byte; el 4/12 Informado pasó a usarlo y se borró el código viejo.
 3. **Agrupador nuevo en paralelo** — después: comparar por significado (embeddings) y usar el modelo de lenguaje solo en los casos dudosos, contra el actual y sobre la misma semana.
 
-## Procesamiento independiente (en sombra desde el 4/12)
+## Cómo llega a la app (desde el 4/12)
 
-Nico pidió que Informado no ejecute el agrupador sino que consuma solo un JSON ya armado. Para eso, este repositorio procesa por su cuenta:
+Informado no ejecuta el agrupador: consume solo el JSON que se arma acá (pedido de Nico).
 
-- `procesar.py` toma la última recolección de Informado (notas y configuración), corre el agrupador con la hora de fin de la recolección, valida el resultado y deja `actual.json`, `notas_semana.json` y `origen.json` (de qué recolección salió).
-- El workflow «Procesar y publicar el JSON» lo corre y publica esos archivos en la rama **`publicado`** (un solo commit, que se reemplaza en cada publicación). Si la validación falla, no publica: queda el último JSON bueno.
-- Mientras Informado siga generando su propio JSON, `comparar_sombra.py` compara los dos en cada corrida (`comparacion_sombra.json` en la rama `publicado`). Primera comparación (recolección del 4/12, 13:28 UTC): 490 temas y 413 historias iguales, y también la semana, hoy y los avisos.
-- Falta: decidir cómo se avisan los repositorios (por ahora, este mira cada 30 minutos si hay una recolección nueva) y que Informado deje de correr el agrupador para solo leer la rama `publicado`.
+1. **Informado** recolecta las notas, las guarda y avisa a este repositorio.
+2. **Acá**, el workflow «Procesar y publicar el JSON» (`procesar.py`) toma esa recolección, corre el agrupador con la hora de fin de la recolección, valida el resultado y publica `actual.json`, `notas_semana.json` y `origen.json` en la rama **`publicado`** (un solo commit, que se reemplaza en cada publicación). Si la validación falla, no publica.
+3. **Acá mismo**, al publicar, avisa a Informado.
+4. **Informado**, con su workflow «Publicar», trae ese JSON, lo revisa (`informado/consumir.py`), lo guarda en `datos/temas/` y publica la app. Si el JSON no sirve, la app sigue con el último bueno.
+
+Los avisos usan la clave `INFORMADO_AVISOS`, un secreto en los dos repositorios que solo permite lanzar workflows. Si falta o vence, cada lado revisa cada 30 minutos si hay algo nuevo y la cadena sigue, más lenta.
+
+Antes del cambio corrió en sombra (`comparar_sombra.py`, ya fuera de uso): con la recolección del 4/12 a las 13:28 UTC, temas, historias, semana, hoy y avisos salieron iguales a los que generaba Informado.
 
 ## Verificación
 
