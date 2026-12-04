@@ -7,9 +7,14 @@ name: Procesar y publicar el JSON
 # Etapa en sombra (desde el 4/12): Informado todavía genera su propio actual.json. Cada corrida
 # compara los dos (comparacion_sombra.json en la rama `publicado`) hasta que Nico apruebe que
 # Informado pase a consumir solo este JSON.
+#
+# Cómo se avisan (decisión de Nico del 4/12): Informado lanza este workflow apenas guarda las notas,
+# y este lanza «Publicar» en Informado apenas publica. Usan la clave INFORMADO_AVISOS (secreto en
+# los dos repositorios; solo permite lanzar workflows). Si la clave falla o vence, queda de respaldo
+# la revisión cada 30 minutos.
 on:
   schedule:
-    - cron: "11,41 * * * *"   # cada 30 minutos mira si hay una recolección nueva; si no, termina enseguida
+    - cron: "11,41 * * * *"   # respaldo: cada 30 minutos mira si hay una recolección nueva
   workflow_dispatch:
     inputs:
       forzar:
@@ -78,3 +83,12 @@ jobs:
           git commit -q -m "Publicado: recolección $(python -c 'import json;print(json.load(open("origen.json"))["recoleccion_fin"])')"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" publicado
           ls -la
+
+      - name: Avisar a Informado que hay un JSON nuevo
+        if: env.ESTADO == 'publicar'
+        continue-on-error: true   # sin clave, Informado lo encuentra en su revisión cada 30 minutos
+        env:
+          GH_TOKEN: ${{ secrets.INFORMADO_AVISOS }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "Todavía no está la clave INFORMADO_AVISOS: queda el respaldo cada 30 minutos."; exit 0; fi
+          gh workflow run publicar.yml --repo nicoceijas/informado --ref main && echo "Aviso enviado a Informado."
