@@ -1,25 +1,29 @@
 # Formato entre las piezas de Informado
 
-Versión 4 · 4/12/2026. Describe lo que pasa hoy de una pieza a otra. Cualquier cambio en estos formatos se acuerda antes con Nico, porque rompe a quien lee.
+Versión 5 · 4/12/2026 (suma los servicios, el registro de la cadena y `disparo` en `origen.json`). Describe lo que pasa hoy de una pieza a otra. Cualquier cambio en estos formatos se acuerda antes con Nico, porque rompe a quien lee.
 
 Nombres (acordados el 4/12): el **clasificador** asigna la sección de cada nota (hoy, dentro del recolector, en `informado/clasificar.py`); el **agrupador** arma temas, historias y avisos (vive y corre en `informado-procesamiento`, que publica el JSON; desde el 4/12, Informado solo lo consume). Dónde termina viviendo cada pieza se decide en la conversación sobre la estructura general.
 
 ```
-recolector + clasificador ──notas──▶ agrupador ──temas (JSON)──▶ app
-(informado)                     (informado-procesamiento,      (informado: «Publicar»)
-                                 rama `publicado`)       └──▶ titulador (informado-titulos, prueba)
-     ▲                       │                                          ▲
-     └──── configuración ────┘ (config/ en informado)                   │
-                             └──────────────── temas ───────────────────┘
+Carril grande (cada 2 horas)
+recolector + clasificador ──notas──▶ agrupador ──temas (JSON)──▶ «Publicar» ──▶ Pages ──▶ app
+(informado)                     (informado-procesamiento,      (informado: revisa,
+                                 rama `publicado`)              registra y alarma)
+                                       └──▶ titulador (informado-titulos, prueba)
+
+Carril chico (cada 10 minutos)
+servicios: tiempo, alertas del SMN, dólar, riesgo país, inflación ──▶ app (lee la rama directo)
+(informado-servicios, rama `publicado`)                         └──▶ «Publicar» (copia de respaldo en Pages)
 ```
 
 | Pieza | Repositorio | Lee | Escribe |
 | --- | --- | --- | --- |
 | Recolector y clasificador | `informado` (`informado/recolectar.py` y `clasificar.py`) | RSS, sitemaps y portadas de 9 diarios; `config/fuentes.yaml`, `config/temas.yaml` | `datos/notas/AAAA-MM-DD.json`, con la sección de cada nota en el campo `tema` |
 | Agrupador | `informado-procesamiento` (paquete `agrupador/`, workflow «Procesar y publicar el JSON») | `datos/notas/`, `datos/ultima_recoleccion.json` y `config/` de Informado | rama `publicado`: `actual.json`, `notas_semana.json`, `origen.json` |
-| Publicación | `informado` (workflow «Publicar», `informado/consumir.py`) | rama `publicado` de `informado-procesamiento` | `datos/temas/` (copia revisada) y la app en GitHub Pages |
+| Publicación | `informado` (workflow «Publicar», `informado/consumir.py`, `cadena.py`, `servicios.py`) | ramas `publicado` de `informado-procesamiento` y de `informado-servicios` | `datos/temas/` (copia revisada), `datos/cadena.jsonl` (sección 6) y la app en GitHub Pages (el único que publica) |
+| Servicios | `informado-servicios` (paquete `servicios/`, workflow «Servicios (cada 10 minutos)») | Open-Meteo, SMN, Banco Nación, ArgentinaDatos, BCRA, datos.gob.ar; el día del INDEC, las notas de Informado | rama `publicado`: `tiempo.json`, `alertas_smn.json`, `indicadores.json`, `estado.json` (sección 5) |
 | Titulador (prueba) | `informado-titulos` | `datos/temas/actual.json` | todavía no publica (formato propuesto abajo) |
-| App | `informado` (`app/`) | `actual.json`, `notas_semana.json`, `indicadores.json`, `alertas_smn.json`, `tiempo.json` | nada (solo el teléfono del usuario) |
+| App | `informado` (`app/`) | de Pages: `actual.json`, `notas_semana.json`, `cadena.json`; de la rama `publicado` de servicios (con la copia de Pages de respaldo): `tiempo.json`, `alertas_smn.json`, `indicadores.json`, `estado.json` | nada (solo el teléfono del usuario) |
 
 ## 1. Notas (recolector y clasificador → agrupador)
 
@@ -71,7 +75,7 @@ Tema (`temas[]`): `id`, `titulo` (titular representativo), `terminos`, `seccion`
 
 Historia (`historias[]`): `id`, `temas` (ids), `seccion`, `seccion_nombre`, `titulo` (rótulo automático de 3 palabras), `ultimo` (último titular), `n_diarios`, `n_notas`, `n_dias`, `desde`, `dias`, `hoy`, `convergencia`, `jerarquia`, `tapas`, `puntaje`, `puesto`, `feed` (por día, con eventos: `tema`, `titulo`, `fecha`, `notas`).
 
-`origen.json` (desde el 4/12): de qué recolección salió el JSON. Campos: `procesado`, `recoleccion_inicio`, `recoleccion_fin` (es también el `generado` de `actual.json`), `informado_commit`, `procesamiento_commit`, `estadisticas`. Informado lo usa para no publicar nunca un JSON más viejo que el que ya tiene.
+`origen.json` (desde el 4/12): de qué recolección salió el JSON. Campos: `procesado`, `recoleccion_inicio`, `recoleccion_fin` (es también el `generado` de `actual.json`), `informado_commit`, `procesamiento_commit`, `estadisticas` y `disparo` (versión 5: `aviso` si lo lanzó el aviso de Informado, `respaldo` si fue la revisión cada 30 minutos, `manual`). Informado lo usa para no publicar nunca un JSON más viejo que el que ya tiene.
 
 `datos/temas/notas_semana.json`: lista para la búsqueda, cada nota como `{i: id, d: diario, t: título, u: url, f: fecha (16 caracteres), s: sección}`.
 
@@ -105,3 +109,16 @@ Un título no se rehace en cada corrida de 2 horas. Se mantiene igual mientras n
 "<id de historia>": {"titulo": "…", "hecho_central": "…", "control_ok": true,
                       "huella": "9f2c41ab", "titulado": "2026-12-03T13:00:00+00:00"}
 ```
+
+## 5. Servicios (informado-servicios → app) · desde el 4/12
+
+Rama `publicado` de `informado-servicios`, un solo commit que se reemplaza en cada vuelta (cada 10 minutos). Antes de publicar, cada archivo se valida (que se lea, que tenga los campos y que no sea más viejo que el anterior); si no pasa, queda el anterior. La app los lee de `https://raw.githubusercontent.com/nicoceijas/informado-servicios/publicado/<archivo>` y se queda con el más nuevo entre ese y la copia de Pages.
+
+- `tiempo.json`: `actualizado`, `zonas` (por zona: `id`, `nombre`, `temp`, `estado`, `hora`, `fuente`, `url`, `min`, `max`, `fuente_minmax`, `pronostico`), `errores`. Igual que el que medía Informado.
+- `alertas_smn.json`: `actualizado`, `ok`, `amba` (alertas vigentes o próximas en el AMBA), `fuente`, `url`, `control`, `error` si falló. Igual que el que medía Informado.
+- `indicadores.json`: `generado` (hora de la vuelta), `dolar` (`compra`, `venta`, `fecha`), `riesgo_pais` (`valor`, `fecha`), `inflacion` (`valor`, `mes`, `mes_nombre`), cada uno con `fuente`, `url`, `actualizado` (falso si quedó el último valor bueno) y `medido` (cuándo se midió). Si la inflación es provisoria, trae además `provisorio: true` y `diarios` (los diarios que coincidieron).
+- `estado.json`: `actualizado`, `medido` (qué se midió en esta vuelta), `servicios` (por servicio: `intento`, `ok`, `error`), `inflacion` (`oficial`, `provisorio`, `ultimo_provisorio`, `discrepancia`, `publicacion_vigente`, `proxima_publicacion`), `validacion`, `avisos` y `alarmas` (`clave`, `texto`).
+
+## 6. Registro de la cadena (Informado) · desde el 4/12
+
+`datos/cadena.jsonl` en Informado: una línea por cada JSON de temas que «Publicar» consume o rechaza (los rechazos iguales seguidos no se repiten), 30 días. Campos: `registrado`, `resultado` (`nuevo` o `rechazado: motivo`), `publicar_disparo` (`workflow_dispatch` si llegó el aviso, `schedule` si fue el respaldo, `push`), `recoleccion_inicio`, `recoleccion_fin`, `notas_nuevas` (por diario), `errores_recoleccion`, `procesado`, `procesamiento_disparo`, `procesamiento_commit`, `demora_min` (de fin de recolección a la publicación), `pages` (`pendiente`, `ok` o `fallo`), `pages_hora` y `visibilidad` (`notas_semana`, `en_temas`, `en_hoy` —las 12 historias de Hoy—, `en_semana` —las 12 propuestas— y `por_diario`). Pages lleva las últimas 50 líneas en `datos/cadena.json`, para el panel del modo Nico.
