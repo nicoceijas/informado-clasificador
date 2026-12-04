@@ -5,7 +5,7 @@ name: Verificación en sombra
 # en la app: solo avisa si las dos versiones dejan de dar lo mismo.
 on:
   schedule:
-    - cron: "23 */6 * * *"   # cada 6 horas (el repositorio es privado: cuida los minutos gratis)
+    - cron: "23 */6 * * *"   # cada 6 horas (se puede llevar a cada 2 h sin costo: el repositorio ya es público)
   push:
     branches: [main]
     paths:
