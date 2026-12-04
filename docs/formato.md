@@ -1,10 +1,13 @@
 # Formato entre las piezas de Informado
 
-Versión 1 · 3/12/2026. Describe lo que pasa hoy de una pieza a otra. Cualquier cambio en estos formatos se acuerda antes con Nico, porque rompe a quien lee.
+Versión 2 · 4/12/2026. Describe lo que pasa hoy de una pieza a otra. Cualquier cambio en estos formatos se acuerda antes con Nico, porque rompe a quien lee.
+
+Nombres (acordados el 4/12): el **clasificador** asigna la sección de cada nota (hoy, dentro del recolector, en `informado/clasificar.py`); el **agrupador** arma temas, historias y avisos (hoy corre en Informado, con una copia idéntica en `informado-procesamiento`). Dónde termina viviendo cada pieza se decide en la conversación sobre la estructura general.
 
 ```
-recolector ──notas──▶ clasificador ──temas──▶ titulador ──títulos──▶ app
-(informado)          (informado-clasificador)  (informado-titulos)    (informado/app)
+recolector + clasificador ──notas──▶ agrupador ──temas──▶ titulador ──títulos──▶ app
+(informado)                          (informado →            (informado-titulos)    (informado/app)
+                                      informado-procesamiento)
      ▲                       │                                          ▲
      └──── configuración ────┘ (config/ en informado)                   │
                              └──────────────── temas ───────────────────┘
@@ -12,12 +15,12 @@ recolector ──notas──▶ clasificador ──temas──▶ titulador ─�
 
 | Pieza | Repositorio | Lee | Escribe |
 | --- | --- | --- | --- |
-| Recolector | `informado` (`informado/recolectar.py`) | RSS, sitemaps y portadas de 9 diarios; `config/fuentes.yaml`, `config/temas.yaml` | `datos/notas/AAAA-MM-DD.json` |
-| Clasificador | `informado-clasificador` | `datos/notas/`, `config/` | `datos/temas/actual.json`, `datos/temas/notas_semana.json` |
+| Recolector y clasificador | `informado` (`informado/recolectar.py` y `clasificar.py`) | RSS, sitemaps y portadas de 9 diarios; `config/fuentes.yaml`, `config/temas.yaml` | `datos/notas/AAAA-MM-DD.json`, con la sección de cada nota en el campo `tema` |
+| Agrupador | `informado` (en producción); copia idéntica en `informado-procesamiento` (en sombra) | `datos/notas/`, `config/` | `datos/temas/actual.json`, `datos/temas/notas_semana.json` |
 | Titulador (prueba) | `informado-titulos` | `datos/temas/actual.json` | todavía no publica (formato propuesto abajo) |
 | App | `informado` (`app/`) | `actual.json`, `notas_semana.json`, `indicadores.json`, `alertas_smn.json`, `tiempo.json` | nada (solo el teléfono del usuario) |
 
-## 1. Notas (recolector → clasificador)
+## 1. Notas (recolector y clasificador → agrupador)
 
 Un archivo por día de publicación en `datos/notas/`, con las últimas 3 semanas. Cada archivo es un objeto `{id_nota: nota}`. Campos de cada nota:
 
@@ -29,7 +32,7 @@ Un archivo por día de publicación en `datos/notas/`, con las últimas 3 semana
 | `titulo`, `bajada` | texto | tal como los publica el diario (bajada recortada) |
 | `fecha` | ISO 8601 con zona | publicación |
 | `seccion` | texto | sección según el diario (puede venir vacía) |
-| `tema` | texto | sección de Informado que asignó el recolector (`politica`, `economia`, `futbol`, …, `otros`) |
+| `tema` | texto | **sección** de Informado que asignó el clasificador (`politica`, `economia`, `futbol`, …, `otros`). Pese al nombre, no es el tema |
 | `palabras_clave` | lista | del sitemap, si las hay |
 | `edicion_impresa` | sí/no | salió en la edición impresa |
 | `home_mejor_pos` | número o nulo | mejor posición en la portada (1 = principal) |
@@ -37,16 +40,16 @@ Un archivo por día de publicación en `datos/notas/`, con las últimas 3 semana
 
 Nunca se guarda el cuerpo de la nota.
 
-## 2. Configuración (Informado → clasificador)
+## 2. Configuración (Informado → agrupador)
 
-Sigue en `config/` del repositorio de Informado, porque ahí la edita la tarea de errores. El clasificador la recibe como carpeta (`--config`). Usa:
+Sigue en `config/` del repositorio de Informado, porque ahí la edita la tarea de errores. El agrupador la recibe como carpeta (`--config`). Usa:
 
 - `fuentes.yaml`: `diarios` (nombre, portada, patrón de id en la URL), `servicio_sin_tema`, listas de clima (`clima_tema_principal`, `clima_exterior`, `clima_argentina`).
 - `temas.yaml`: `temas` (nombre de cada sección) y `futbol_equipos`.
 
-Las listas que están en el código (`TITULOS_SERVICIO`, `AFECTA`, `OTRA_CORTE`, `NO_ROTULO`, …) viajaron con el código y, desde que Informado use el clasificador nuevo, se editan en este repositorio.
+Las listas que están en el código (`TITULOS_SERVICIO`, `AFECTA`, `OTRA_CORTE`, `NO_ROTULO`, …) viajaron con el código y, desde que Informado use la copia de `informado-procesamiento`, se editan en ese repositorio.
 
-## 3. Temas (clasificador → app y titulador)
+## 3. Temas (agrupador → app y titulador)
 
 `datos/temas/actual.json`. Claves de primer nivel:
 
@@ -84,3 +87,16 @@ Historia (`historias[]`): `id`, `temas` (ids), `seccion`, `seccion_nombre`, `tit
 ```
 
 `temas_de` es el `generado` del `actual.json` que se tituló: si no coincide con el que tiene la app, igual sirve para las historias cuyo id siga existiendo.
+
+### Requisito: títulos estables (pedido de Nico, 4/12)
+
+Un título no se rehace en cada corrida de 2 horas. Se mantiene igual mientras no cambien las notas que contiene la historia.
+
+- Cada título guarda `huella`: un resumen (hash) de los ids de las notas de la historia, ordenados. En cada corrida, el titulador compara la huella actual con la guardada. Si es la misma, copia el título anterior sin llamar al modelo.
+- Si entraron notas nuevas, se vuelve a evaluar. Más adelante, con el antetítulo, el título cambiaría solo si cambia el hecho central, no porque aparezcan derivados.
+- Para que esto funcione, el agrupador tiene que darle a la misma historia el mismo `id` de una corrida a otra. Hay que comprobarlo antes de conectar el titulador; los rótulos que hoy cambian solos (ver README) son una señal de que no todo es estable.
+
+```json
+"<id de historia>": {"titulo": "…", "hecho_central": "…", "control_ok": true,
+                      "huella": "9f2c41ab", "titulado": "2026-12-03T13:00:00+00:00"}
+```

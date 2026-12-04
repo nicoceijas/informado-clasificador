@@ -1,6 +1,6 @@
 name: Verificación en sombra
 
-# Compara el clasificador mudado con el agrupador que hoy corre dentro de Informado, sobre las
+# Compara el agrupador mudado a este repositorio con el que hoy corre dentro de Informado, sobre las
 # últimas notas publicadas. Mientras Informado siga usando su propio agrupador, esto no cambia nada
 # en la app: solo avisa si las dos versiones dejan de dar lo mismo.
 on:
@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "clasificador/**"
+      - "agrupador/**"
       - "verificar.py"
       - ".github/workflows/sombra.yml"
   workflow_dispatch:

@@ -1,20 +1,20 @@
-"""Pruebas del clasificador, mudadas de nicoceijas/informado (tests/test_basico.py) el 3/12/2026.
+"""Pruebas del agrupador, mudadas de nicoceijas/informado (tests/test_basico.py) el 3/12/2026.
 
-Solo cambian los imports (informado.* → clasificador.*) y la carpeta de configuración, que en las
+Solo cambian los imports (informado.* → agrupador.*) y la carpeta de configuración, que en las
 pruebas es config_pruebas/ (copia de la de Informado; ver conftest.py).
 """
 from pathlib import Path
 
 import yaml
 
-from clasificador.texto import normalizar
+from agrupador.texto import normalizar
 
 RAIZ = Path(__file__).resolve().parent.parent
 CONFIG = RAIZ / "config_pruebas"
 
 
 def test_agrupador_puntaje():
-    from clasificador.agrupar import peso_jerarquia, puntuar, tokens
+    from agrupador.agrupar import peso_jerarquia, puntuar, tokens
     assert "presupuest" in tokens("El Presupuesto presupuestario")
     assert peso_jerarquia({"home_mejor_pos": 2}) == 1.0
     assert peso_jerarquia({"edicion_impresa": True}) == 0.8
@@ -24,7 +24,7 @@ def test_agrupador_puntaje():
 
 
 def test_deduplicar():
-    from clasificador.agrupar import deduplicar
+    from agrupador.agrupar import deduplicar
     cfg = {"diarios": {"perfil": {"id_en_url": "-([A-Za-z0-9]{12})/?$"}, "ambito": {}}}
     notas = [
         {"diario": "perfil", "url": "https://www.perfil.com/economia/argentina-entro-en-recesion-aWvO15i42sut",
@@ -46,7 +46,7 @@ def test_deduplicar():
 
 def test_servicio_y_estado_aviso():
     from datetime import date, datetime, timezone
-    from clasificador.agrupar import categoria_servicio, estado_aviso
+    from agrupador.agrupar import categoria_servicio, estado_aviso
     cfg = yaml.safe_load((CONFIG / "fuentes.yaml").read_text(encoding="utf-8"))["servicio_sin_tema"]
     assert categoria_servicio("Dólar tarjeta hoy: a cuánto cotiza el dólar turista", cfg) == "dolar"
     assert categoria_servicio("Dólar hoy en Colombia: precio y cotización", cfg) == "cotizaciones_exterior"
@@ -75,7 +75,7 @@ def test_servicio_y_estado_aviso():
 
 def test_fechas():
     from datetime import date
-    from clasificador.fechas import estado_por_fecha, fechas_en
+    from agrupador.fechas import estado_por_fecha, fechas_en
     vie = date(2026, 11, 27)
     f = lambda t, pub=vie: fechas_en(normalizar(t), pub)
     assert f("Paro de subte esta mañana en la línea B") == [(vie, vie)]
@@ -93,8 +93,8 @@ def test_fechas():
 
 def test_historias():
     from datetime import date
-    from clasificador.agrupar import tokens
-    from clasificador.historias import armar_historias, frecuencias_semana, propuesta, rotulo
+    from agrupador.agrupar import tokens
+    from agrupador.historias import armar_historias, frecuencias_semana, propuesta, rotulo
     def tema(i, sec, titulos, dia, puntaje=50):
         return {"id": f"t{i}", "seccion": sec, "seccion_nombre": sec.capitalize(), "titulo": titulos[0], "puntaje": puntaje,
                 "convergencia": puntaje, "jerarquia": puntaje, "n_tapas_home": 1, "terminos": [],
@@ -127,8 +127,8 @@ def test_historias():
 def test_union_mismo_partido():
     # Propuesta M (29/11): en fútbol se unen los temas del mismo día que tratan el mismo partido.
     from datetime import date
-    from clasificador.agrupar import tokens
-    from clasificador.historias import armar_historias, equipos_en, partido
+    from agrupador.agrupar import tokens
+    from agrupador.historias import armar_historias, equipos_en, partido
     assert equipos_en("Rosario Central vs. Barracas Central, hoy por el Torneo Clausura") == {"rosario central", "barracas central"}
     assert equipos_en("Central eliminó por penales a Barracas") == {"rosario central", "barracas central"}
     assert equipos_en("Independiente Rivadavia recibe a Boca") == {"independiente rivadavia", "boca"}
@@ -151,14 +151,14 @@ def test_union_mismo_partido():
 
 
 def test_conjuncion():
-    from clasificador.historias import conjuncion
+    from agrupador.historias import conjuncion
     assert conjuncion("informe") == "e" and conjuncion("INDEC") == "e" and conjuncion("Iglesia") == "e"
     assert conjuncion("hijos") == "e" and conjuncion("hielo") == "y" and conjuncion("Senado") == "y"
 
 
 def test_poda_encadenadas():
     import numpy as np
-    from clasificador.agrupar import podar
+    from agrupador.agrupar import podar
     # 0 = Tether/Lemon (Cronista), 1 = Lemon (Clarín), 2 = IA (Perfil): 2 solo se parece a 0.
     sim = np.array([[1, .34, .30], [.34, 1, 0], [.30, 0, 1]])
     assert podar([0, 1, 2], sim) == ([0, 1], [2])
@@ -169,7 +169,7 @@ def test_poda_encadenadas():
 
 def test_decisiones_27_11_rotulos_y_propuesta():
     """Parte de test_decisiones_27_11 de Informado que es del agrupador: rótulos y orden por impacto."""
-    from clasificador.historias import propuesta, rotulo, frecuencias_semana
+    from agrupador.historias import propuesta, rotulo, frecuencias_semana
     df, n = frecuencias_semana([f"Nota de relleno {k}" for k in range(30)])
     r = rotulo(["Milei viaja a Paraguay para reunirse con Santiago Peña",
                 "Javier Milei viaja a Paraguay y se reúne con Santiago Peña"], df, n)

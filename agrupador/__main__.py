@@ -1,7 +1,7 @@
-"""Corre el clasificador: notas → temas.
+"""Corre el agrupador: notas con sección → temas, historias y avisos.
 
 Uso:
-  python -m clasificador --notas RUTA/datos/notas --config RUTA/config --salida RUTA/datos/temas [--ahora ISO]
+  python -m agrupador --notas RUTA/datos/notas --config RUTA/config --salida RUTA/datos/temas [--ahora ISO]
 
 --ahora fija la hora de la corrida (por ejemplo, la de un actual.json ya publicado) para poder
 repetir una corrida y compararla. Sin --ahora usa la hora actual, como en producción.
@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="python -m clasificador")
+    ap = argparse.ArgumentParser(prog="python -m agrupador")
     ap.add_argument("--notas", required=True, help="carpeta con los archivos diarios de notas (datos/notas)")
     ap.add_argument("--config", required=True, help="carpeta con fuentes.yaml y temas.yaml")
     ap.add_argument("--salida", required=True, help="carpeta donde escribir actual.json y notas_semana.json")
@@ -22,7 +22,7 @@ def main():
 
     # La configuración se lee al importar los módulos: hay que fijarla antes.
     os.environ["INFORMADO_CONFIG"] = str(Path(a.config).resolve())
-    from clasificador import agrupar
+    from agrupador import agrupar
 
     agrupar.NOTAS = Path(a.notas).resolve()
     agrupar.SALIDA = Path(a.salida).resolve()

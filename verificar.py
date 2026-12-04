@@ -1,4 +1,4 @@
-"""Verificación en sombra: ¿el clasificador mudado da exactamente lo mismo que el agrupador de Informado?
+"""Verificación en sombra: ¿el agrupador mudado a informado-procesamiento da exactamente lo mismo que el agrupador de Informado?
 
 Corre las dos versiones sobre las mismas notas y la misma configuración (las de una copia del
 repositorio de Informado), con la misma hora fija y la misma semilla de Python, y compara byte a byte
@@ -60,7 +60,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         viejo, nuevo = Path(tmp, "viejo"), Path(tmp, "nuevo")
         sal_viejo = correr([sys.executable, "-c", VIEJO, ahora, str(viejo)], {**env, "PYTHONPATH": str(inf)}, inf)
-        sal_nuevo = correr([sys.executable, "-m", "clasificador", "--notas", str(inf / "datos/notas"),
+        sal_nuevo = correr([sys.executable, "-m", "agrupador", "--notas", str(inf / "datos/notas"),
                             "--config", str(inf / "config"), "--salida", str(nuevo), "--ahora", ahora],
                            {**env, "PYTHONPATH": str(aqui)}, aqui)
         iguales = {f: filecmp.cmp(viejo / f, nuevo / f, shallow=False) for f in ("actual.json", "notas_semana.json")}
@@ -80,7 +80,7 @@ def main():
     Path(a.salida).write_text(json.dumps(informe, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(informe, ensure_ascii=False, indent=1))
     if not informe["identico"]:
-        raise SystemExit("El clasificador mudado NO da lo mismo que el agrupador de Informado.")
+        raise SystemExit("El agrupador mudado NO da lo mismo que el agrupador de Informado.")
 
 
 if __name__ == "__main__":

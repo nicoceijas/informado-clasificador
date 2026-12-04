@@ -9,9 +9,9 @@ Propuesta C (híbrida), sin IA en la corrida:
   5. Puntaje = 60% convergencia (diarios, días, notas) + 40% jerarquía (home y edición impresa).
 
 Salida: datos/temas/actual.json (lo que lee la app) y datos/temas/notas_semana.json (búsqueda).
-Uso: python -m clasificador --notas DIR --config DIR --salida DIR [--ahora ISO]
+Uso: python -m agrupador --notas DIR --config DIR --salida DIR [--ahora ISO]
 
-Mudado el 3/12/2026 desde nicoceijas/informado (informado/agrupar.py, commit dfee87a) sin cambiar
+Mudado el 3/12/2026 a nicoceijas/informado-procesamiento desde nicoceijas/informado (informado/agrupar.py, commit dfee87a) sin cambiar
 el comportamiento. Únicos cambios: las carpetas llegan de afuera (config.py y __main__.py) y main()
 acepta un «ahora» fijo para poder comparar corridas.
 """
