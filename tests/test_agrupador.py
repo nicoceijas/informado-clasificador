@@ -177,3 +177,26 @@ def test_decisiones_27_11_rotulos_y_propuesta():
     hs = [{"id": f"h{k}", "seccion": "politica" if k < 4 else "ciudad"} for k in range(6)]
     assert propuesta(hs, {"propuestas": 3, "afuera": 9, "por_seccion": 2})[0] == ["h0", "h1", "h2"]
     assert propuesta(hs, {"propuestas": 3, "afuera": 9, "por_seccion": 2}, cuota=True)[0] == ["h0", "h1", "h4"]
+
+
+def test_corte_judicial_no_es_aviso():
+    # 2/12: «Corte» como tribunal entró en «Antes de salir» como aviso de vuelos.
+    from agrupador.agrupar import afecta_transporte
+    nota = lambda t, tema="economia": {"titulo": t, "bajada": "", "tema": tema}
+    assert not afecta_transporte(nota("YPF y Aerolíneas Argentinas: La Argentina enfrenta dos definiciones clave "
+                                      "por sus expropiaciones en la Corte de los Estados Unidos"))
+    assert not afecta_transporte(nota("Aerolíneas Argentinas: la Corte Suprema revisa el caso"))
+    assert afecta_transporte(nota("Corte total en la Panamericana por obras este sábado", "ciudad"))
+    assert afecta_transporte(nota("Habrá corte de calles y desvíos de colectivos en Palermo", "ciudad"))
+
+
+def test_clima_solo_de_la_argentina():
+    # 2/12: «Alerta extrema en Australia…» salía en la caja «Clima».
+    from agrupador.agrupar import categoria_servicio
+    cats = yaml.safe_load((CONFIG / "fuentes.yaml").read_text(encoding="utf-8"))["servicio_sin_tema"]
+    assert categoria_servicio("Alerta extrema en Australia: el verano arrancó con una ola de calor que supera los 40 grados",
+                              cats, "internacionales") is None
+    assert categoria_servicio("Ola de calor en España: alerta roja en Madrid", cats, "sociedad") is None
+    assert categoria_servicio("Alerta amarilla por vientos fuertes en el AMBA y tormentas en 11 provincias",
+                              cats, "sociedad") == "clima"
+    assert categoria_servicio("Ola de calor en Brasil y Argentina: alerta en Misiones", cats, "internacionales") == "clima"
