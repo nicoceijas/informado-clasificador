@@ -1,11 +1,11 @@
-name: Verificación en sombra
+name: Verificación
 
-# Compara el agrupador mudado a este repositorio con el que hoy corre dentro de Informado, sobre las
-# últimas notas publicadas. Mientras Informado siga usando su propio agrupador, esto no cambia nada
-# en la app: solo avisa si las dos versiones dejan de dar lo mismo.
+# Vuelve a correr el agrupador sobre las notas de la última corrida de Informado y compara byte a
+# byte con lo que publicó. Avisa si la app muestra algo distinto de lo que da el código (ver
+# verificar.py). No cambia nada en la app.
 on:
   schedule:
-    - cron: "23 */6 * * *"   # cada 6 horas (se puede llevar a cada 2 h sin costo: el repositorio ya es público)
+    - cron: "23 */2 * * *"   # cada 2 horas (aprobado por Nico el 4/12; el repositorio es público, no gasta minutos)
   push:
     branches: [main]
     paths:
@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # verificar.py mira cuándo cambió el agrupador por última vez
 
       - name: Traer Informado (código, configuración y notas)
         uses: actions/checkout@v4
@@ -41,7 +43,7 @@ jobs:
       - name: Pruebas
         run: python -m pytest -q tests
 
-      - name: Comparar con el agrupador de Informado
+      - name: Comparar con lo publicado por Informado
         run: python verificar.py informado --salida verificacion/ultima.json
 
       - name: Guardar el resultado
@@ -51,5 +53,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add verificacion/ultima.json
-          git commit -q -m "Verificación en sombra: $(python -c 'import json;d=json.load(open("verificacion/ultima.json"));print("idéntico" if d["identico"] else "DISTINTO", d["informado_commit"])')" || exit 0
+          git commit -q -m "Verificación: $(python -c 'import json;d=json.load(open("verificacion/ultima.json"));print(d["estado"], d["informado_commit"])')" || exit 0
           for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done

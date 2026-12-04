@@ -66,9 +66,14 @@ def _no_sirve(w):
 
 def _candidatos(titulo, propios=None):
     """Palabras y pares útiles del título. Si se pasa `propios`, anota las que aparecen como nombre
-    propio (con mayúscula y no al principio del título)."""
+    propio (con mayúscula y no al principio del título).
+
+    Devuelve las palabras en el orden del título (un dict usado como conjunto ordenado). Antes era
+    un set, cuyo orden depende de la semilla de Python: los empates del rótulo se desempataban al
+    azar y el mismo tema cambiaba de nombre de una corrida a otra (arreglo aprobado por Nico el 4/12).
+    Ahora un empate lo gana la palabra que aparece primero."""
     ws = PALABRA.findall(titulo)
-    out = set()
+    out = {}
     for i, w in enumerate(ws):
         if _no_sirve(w):
             continue
@@ -79,14 +84,14 @@ def _candidatos(titulo, propios=None):
         # Media ciudad o medio nombre: «Estero» en «Santiago del Estero», «Plata» en «Mar del Plata».
         if w[0].isupper() and i >= 2 and ws[i - 1].lower() in ("de", "del", "la", "las", "los") and ws[i - 2][:1].isupper():
             continue
-        out.add(w)
+        out[w] = None
         if propios is not None and i > 0 and w[0].isupper():
             propios.add(normalizar(w))
         if sig and not _no_sirve(sig):
-            out.add(w + " " + sig)
+            out[w + " " + sig] = None
             if propios is not None and w[0].isupper() and sig[0].isupper():
                 propios.add(normalizar(w + " " + sig))
-    return out
+    return list(out)
 
 
 def frecuencias_semana(titulos):
