@@ -38,6 +38,15 @@ python -m agrupador --notas RUTA/datos/notas --config RUTA/config --salida RUTA/
 2. **Mudanza sin cambios** — hecho. Se copió con los mínimos cambios para recibir las carpetas de afuera (`agrupador/config.py`, `agrupador/__main__.py`), con sus pruebas (`tests/`; la configuración de las pruebas es una copia, `config_pruebas/`, y la real sigue en Informado). Corrió en sombra del 3/12 al 4/12 y dio idéntico byte a byte; el 4/12 Informado pasó a usarlo y se borró el código viejo.
 3. **Agrupador nuevo en paralelo** — después: comparar por significado (embeddings) y usar el modelo de lenguaje solo en los casos dudosos, contra el actual y sobre la misma semana.
 
+## Procesamiento independiente (en sombra desde el 4/12)
+
+Nico pidió que Informado no ejecute el agrupador sino que consuma solo un JSON ya armado. Para eso, este repositorio procesa por su cuenta:
+
+- `procesar.py` toma la última recolección de Informado (notas y configuración), corre el agrupador con la hora de fin de la recolección, valida el resultado y deja `actual.json`, `notas_semana.json` y `origen.json` (de qué recolección salió).
+- El workflow «Procesar y publicar el JSON» lo corre y publica esos archivos en la rama **`publicado`** (un solo commit, que se reemplaza en cada publicación). Si la validación falla, no publica: queda el último JSON bueno.
+- Mientras Informado siga generando su propio JSON, `comparar_sombra.py` compara los dos en cada corrida (`comparacion_sombra.json` en la rama `publicado`). Primera comparación (recolección del 4/12, 13:28 UTC): 490 temas y 413 historias iguales, y también la semana, hoy y los avisos.
+- Falta: decidir cómo se avisan los repositorios (por ahora, este mira cada 30 minutos si hay una recolección nueva) y que Informado deje de correr el agrupador para solo leer la rama `publicado`.
+
 ## Verificación
 
 El workflow «Verificación» (`verificar.py`) corre cada 2 horas: vuelve a correr el agrupador sobre las notas de la última corrida de Informado, con la misma hora, y compara byte a byte con lo que publicó. El resultado queda en `verificacion/ultima.json`:
