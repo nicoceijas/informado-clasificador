@@ -49,3 +49,5 @@ El workflow «Verificación» (`verificar.py`) corre cada 2 horas: vuelve a corr
 ## Rótulos estables (arreglado el 4/12)
 
 Hasta el 4/12, el agrupador no daba siempre lo mismo con las mismas notas: unas 35 de 415 historias cambiaban de rótulo entre dos corridas iguales, porque los empates se desempataban por el orden de un conjunto, que depende de la semilla de Python. Ahora las palabras candidatas se recorren en el orden del título y un empate lo gana la que aparece primero. Con 4 semillas distintas, `actual.json` sale idéntico. Los temas, las historias y sus ids no cambiaron; solo esos rótulos. Era una condición para el requisito de títulos estables (`docs/formato.md`, sección 4).
+
+La primera verificación contra lo publicado encontró otro caso: los términos de cada tema (`terminos`, que la app no muestra) se ordenaban con `np.argsort`, que desempata distinto según el procesador de la máquina. Ahora el orden es estable. Desde entonces, lo que publica Informado y lo que da la verificación en otra máquina salen idénticos.
