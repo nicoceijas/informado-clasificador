@@ -60,7 +60,9 @@ jobs:
 
       - name: Procesar
         run: |
-          python procesar.py informado salida --anterior /tmp/anterior.json ${{ inputs.forzar && '--forzar' || '' }}
+          # Qué lanzó la corrida (4/12): el aviso de Informado llega como workflow_dispatch; el respaldo, por horario.
+          DISPARO=$([ "${{ github.event_name }}" = "schedule" ] && echo respaldo || echo aviso)
+          python procesar.py informado salida --anterior /tmp/anterior.json --disparo "$DISPARO" ${{ inputs.forzar && '--forzar' || '' }}
           echo "ESTADO=$(cat salida/estado)" >> "$GITHUB_ENV"
 
       - name: Publicar en la rama «publicado»
@@ -84,5 +86,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.INFORMADO_AVISOS }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then echo "Todavía no está la clave INFORMADO_AVISOS: queda el respaldo cada 30 minutos."; exit 0; fi
-          gh workflow run publicar.yml --repo nicoceijas/informado --ref main && echo "Aviso enviado a Informado."
+          # Si el aviso falla, la corrida sigue (Informado revisa cada 30 minutos), pero queda una advertencia
+          # visible (4/12): antes fallaba en silencio.
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::Falta la clave INFORMADO_AVISOS: queda el respaldo cada 30 minutos."; exit 0; fi
+          for i in 1 2; do
+            gh workflow run publicar.yml --repo nicoceijas/informado --ref main && { echo "Aviso enviado a Informado."; exit 0; }
+            sleep 20
+          done
+          echo "::warning::No se pudo avisar a Informado (¿venció la clave INFORMADO_AVISOS?). Queda el respaldo cada 30 minutos."

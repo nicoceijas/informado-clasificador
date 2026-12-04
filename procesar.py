@@ -9,6 +9,7 @@
    de salida, que el workflow publica en la rama `publicado`.
 
 Uso: python procesar.py RUTA_A_INFORMADO CARPETA_SALIDA [--anterior RUTA_A_ORIGEN_ANTERIOR] [--forzar]
+     [--disparo aviso|respaldo|manual]
 Sale con código 0 y escribe «nada_nuevo» en CARPETA_SALIDA/estado si no había nada que hacer.
 """
 import argparse
@@ -48,6 +49,8 @@ def main():
     ap.add_argument("salida")
     ap.add_argument("--anterior", help="origen.json de la última publicación, para no repetir")
     ap.add_argument("--forzar", action="store_true", help="procesar aunque ya se haya hecho")
+    ap.add_argument("--disparo", default="manual",
+                    help="qué lanzó esta corrida: aviso (de Informado), respaldo (revisión cada 30 min) o manual")
     a = ap.parse_args()
     inf, sal = Path(a.informado).resolve(), Path(a.salida).resolve()
     sal.mkdir(parents=True, exist_ok=True)
@@ -81,6 +84,7 @@ def main():
         "informado_commit": git("rev-parse", "HEAD", cwd=inf),
         "procesamiento_commit": git("rev-parse", "HEAD", cwd=aqui),
         "estadisticas": actual.get("estadisticas"),
+        "disparo": a.disparo,   # 4/12: para saber si el aviso de Informado llegó o actuó el respaldo
     }
     (sal / "origen.json").write_text(json.dumps(origen, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (sal / "estado").write_text("publicar\n")
