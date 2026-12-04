@@ -96,3 +96,14 @@ jobs:
             sleep 20
           done
           echo "::warning::No se pudo avisar a Informado (¿venció la clave INFORMADO_AVISOS?). Queda el respaldo cada 30 minutos."
+
+      - name: Avisar al titulador que hay temas nuevos
+        if: env.ESTADO == 'publicar'
+        continue-on-error: true   # sin clave, el titulador revisa cada 30 minutos
+        env:
+          GH_TOKEN: ${{ secrets.INFORMADO_AVISOS }}
+        run: |
+          # 4/12 (titulador en producción, aprobado por Nico): la clave tiene que incluir informado-titulos.
+          if [ -z "$GH_TOKEN" ]; then exit 0; fi
+          gh workflow run titular.yml --repo nicoceijas/informado-titulos --ref main && echo "Aviso enviado al titulador." \
+            || echo "::warning::No se pudo avisar al titulador (¿la clave INFORMADO_AVISOS no incluye informado-titulos?). Queda su revisión cada 30 minutos."
