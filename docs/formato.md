@@ -122,3 +122,18 @@ Rama `publicado` de `informado-servicios`, un solo commit que se reemplaza en ca
 ## 6. Registro de la cadena (Informado) · desde el 4/12
 
 `datos/cadena.jsonl` en Informado: una línea por cada JSON de temas que «Publicar» consume o rechaza (los rechazos iguales seguidos no se repiten), 30 días. Campos: `registrado`, `resultado` (`nuevo` o `rechazado: motivo`), `publicar_disparo` (`workflow_dispatch` si llegó el aviso, `schedule` si fue el respaldo, `push`), `recoleccion_inicio`, `recoleccion_fin`, `notas_nuevas` (por diario), `errores_recoleccion`, `procesado`, `procesamiento_disparo`, `procesamiento_commit`, `demora_min` (de fin de recolección a la publicación), `pages` (`pendiente`, `ok` o `fallo`), `pages_hora` y `visibilidad` (`notas_semana`, `en_temas`, `en_hoy` —las 12 historias de Hoy—, `en_semana` —las 12 propuestas— y `por_diario`). Pages lleva las últimas 50 líneas en `datos/cadena.json`, para el panel del modo Nico.
+
+## 7. Secciones (clasificador → agrupador) · en sombra desde el 4/12
+
+Rama `clasificado` de `informado-procesamiento`, `secciones.json`, un solo commit que se reemplaza. Todavía no lo usa nadie: el agrupador sigue tomando la sección que guardó el recolector, hasta que la sombra dé idéntico y Nico apruebe el cambio.
+
+```json
+{"generado": "...", "recoleccion_fin": "...",
+ "notas": {"2026-12-04": {"<id>": {"seccion": "politica", "tema": "politica", "motivo": "seccion:politica"}}},
+ "descartadas": {"2026-12-04": {"<id>": "seccion:honduras"}},
+ "estadisticas": {"clasificadas": 0, "descartadas": 0, "por_tema": {}}}
+```
+
+Va por día de publicación, como `datos/notas/`, porque una misma nota puede estar guardada en dos días con datos distintos. `seccion` es la sección del diario (la de la URL o, si el clasificador no la conoce, la del feed); `tema` es la sección de Informado. `descartadas` son las notas que no entran (opción A, elegida por Nico el 4/12: secciones excluidas, títulos excluidos, «EN VIVO» y notas automáticas de partidos), con el motivo.
+
+La comparación con lo que guardó el recolector queda en `verificacion/clasificador.json` (`estado`: `identico`, `distinto` o `esperando`; `ventana`: las notas de los últimos 8 días, que el recolector reclasifica en cada corrida).

@@ -1,0 +1,101 @@
+name: Clasificar (sombra)
+
+# Clasificador en sombra (opción A, aprobada por Nico el 4/12). Corre en las máquinas de este
+# repositorio sobre las notas y la configuración de la última recolección de Informado, publica
+# secciones.json en la rama `clasificado` y compara nota por nota con lo que guardó el recolector
+# (comparar_clasificador.py → verificacion/clasificador.json: idéntico, distinto o esperando).
+# Todavía no lo usa nadie: el agrupador sigue tomando la sección guardada por el recolector.
+on:
+  workflow_run:
+    workflows: ["Procesar y publicar el JSON"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - "clasificador/**"
+      - "comparar_clasificador.py"
+      - ".github/workflows/clasificar.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clasificar
+  cancel-in-progress: false
+
+jobs:
+  clasificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Traer las notas y la configuración de Informado
+        uses: actions/checkout@v4
+        with:
+          repository: nicoceijas/informado
+          path: informado
+          fetch-depth: 30   # para saber si la configuración cambió después de la recolección
+          sparse-checkout: |
+            config
+            datos/notas
+            datos/ultima_recoleccion.json
+          sparse-checkout-cone-mode: false
+
+      - name: ¿Hay una recolección nueva?
+        id: ver
+        run: |
+          # Desde «Procesar» (cada 30 minutos aunque no haya nada nuevo): solo si la recolección cambió.
+          if [ "${{ github.event_name }}" != "workflow_run" ]; then echo "correr=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          fin = json.load(open("informado/datos/ultima_recoleccion.json"))["fin"]
+          try:
+              previo = json.load(open("verificacion/clasificador.json")).get("recoleccion_fin")
+          except Exception:
+              previo = None
+          print(f"correr={'true' if fin != previo else 'false'}")
+          PY
+
+      - uses: actions/setup-python@v5
+        if: steps.ver.outputs.correr == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt pytest
+        if: steps.ver.outputs.correr == 'true'
+
+      - name: Pruebas
+        if: steps.ver.outputs.correr == 'true'
+        run: python -m pytest -q tests
+
+      - name: Clasificar
+        if: steps.ver.outputs.correr == 'true'
+        run: python -m clasificador --notas informado/datos/notas --config informado/config --recoleccion informado/datos/ultima_recoleccion.json --salida salida/secciones.json
+
+      - name: Publicar en la rama «clasificado»
+        if: steps.ver.outputs.correr == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd salida
+          git init -q -b clasificado
+          git add secciones.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Clasificado: recolección $(python3 -c 'import json;print(json.load(open("secciones.json"))["recoleccion_fin"])')"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" clasificado
+
+      - name: Comparar con lo que guardó el recolector
+        if: steps.ver.outputs.correr == 'true'
+        run: python comparar_clasificador.py informado salida/secciones.json --salida verificacion/clasificador.json
+
+      - name: Guardar el resultado
+        if: always() && steps.ver.outputs.correr == 'true'
+        run: |
+          [ -f verificacion/clasificador.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add verificacion/clasificador.json
+          git commit -q -m "Sombra del clasificador: $(python3 -c 'import json;d=json.load(open("verificacion/clasificador.json"));print(d["estado"], d["recoleccion_fin"])')" || exit 0
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done

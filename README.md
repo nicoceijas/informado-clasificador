@@ -5,7 +5,7 @@ Procesamiento de las notas de [Informado](https://github.com/nicoceijas/informad
 | Pieza | Qué hace | Estado |
 | --- | --- | --- |
 | **Agrupador** (`agrupador/`) | Une las notas que cuentan lo mismo en **temas**, une los temas de la semana en **historias**, ordena por impacto y detecta los avisos de «Antes de salir» y «Lo que viene». | **En producción desde el 4/12:** corre acá y publica el JSON que consume Informado. |
-| **Clasificador** (`clasificador/`, todavía no está) | Le asigna a cada nota su **sección** de Informado (Política, Economía, Fútbol…, u «otros»). | Hoy vive dentro del recolector de Informado (`informado/clasificar.py`). Dónde va se decide en la conversación sobre la estructura general. |
+| **Clasificador** (`clasificador/`) | Le asigna a cada nota su **sección** de Informado (Política, Economía, Fútbol…, u «otros») y marca las que se descartan (opción A, 4/12). | **En sombra desde el 4/12:** workflow «Clasificar (sombra)», después de cada «Procesar». Compara nota por nota con lo que guarda el recolector de Informado (`verificacion/clasificador.json`). Primera comparación: 10.321 de 10.321 notas idénticas. |
 
 El formato que pasa de una pieza a otra está en [`docs/formato.md`](docs/formato.md).
 
