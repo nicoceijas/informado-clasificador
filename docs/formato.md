@@ -1,13 +1,14 @@
 # Formato entre las piezas de Informado
 
-Versión 2 · 4/12/2026. Describe lo que pasa hoy de una pieza a otra. Cualquier cambio en estos formatos se acuerda antes con Nico, porque rompe a quien lee.
+Versión 3 · 4/12/2026. Describe lo que pasa hoy de una pieza a otra. Cualquier cambio en estos formatos se acuerda antes con Nico, porque rompe a quien lee.
 
-Nombres (acordados el 4/12): el **clasificador** asigna la sección de cada nota (hoy, dentro del recolector, en `informado/clasificar.py`); el **agrupador** arma temas, historias y avisos (hoy corre en Informado, con una copia idéntica en `informado-procesamiento`). Dónde termina viviendo cada pieza se decide en la conversación sobre la estructura general.
+Nombres (acordados el 4/12): el **clasificador** asigna la sección de cada nota (hoy, dentro del recolector, en `informado/clasificar.py`); el **agrupador** arma temas, historias y avisos (vive en `informado-procesamiento` y, desde el 4/12, Informado lo instala y lo corre en cada recolección). Dónde termina viviendo cada pieza se decide en la conversación sobre la estructura general.
 
 ```
 recolector + clasificador ──notas──▶ agrupador ──temas──▶ titulador ──títulos──▶ app
-(informado)                          (informado →            (informado-titulos)    (informado/app)
-                                      informado-procesamiento)
+(informado)                     (informado-procesamiento,  (informado-titulos)    (informado/app)
+                                 corre dentro de la
+                                 corrida de Informado)
      ▲                       │                                          ▲
      └──── configuración ────┘ (config/ en informado)                   │
                              └──────────────── temas ───────────────────┘
@@ -16,7 +17,7 @@ recolector + clasificador ──notas──▶ agrupador ──temas──▶ ti
 | Pieza | Repositorio | Lee | Escribe |
 | --- | --- | --- | --- |
 | Recolector y clasificador | `informado` (`informado/recolectar.py` y `clasificar.py`) | RSS, sitemaps y portadas de 9 diarios; `config/fuentes.yaml`, `config/temas.yaml` | `datos/notas/AAAA-MM-DD.json`, con la sección de cada nota en el campo `tema` |
-| Agrupador | `informado` (en producción); copia idéntica en `informado-procesamiento` (en sombra) | `datos/notas/`, `config/` | `datos/temas/actual.json`, `datos/temas/notas_semana.json` |
+| Agrupador | `informado-procesamiento` (paquete `agrupador/`), instalado y corrido por `recolectar.yml` de Informado | `datos/notas/`, `config/` | `datos/temas/actual.json`, `datos/temas/notas_semana.json` |
 | Titulador (prueba) | `informado-titulos` | `datos/temas/actual.json` | todavía no publica (formato propuesto abajo) |
 | App | `informado` (`app/`) | `actual.json`, `notas_semana.json`, `indicadores.json`, `alertas_smn.json`, `tiempo.json` | nada (solo el teléfono del usuario) |
 
@@ -47,7 +48,7 @@ Sigue en `config/` del repositorio de Informado, porque ahí la edita la tarea d
 - `fuentes.yaml`: `diarios` (nombre, portada, patrón de id en la URL), `servicio_sin_tema`, listas de clima (`clima_tema_principal`, `clima_exterior`, `clima_argentina`).
 - `temas.yaml`: `temas` (nombre de cada sección) y `futbol_equipos`.
 
-Las listas que están en el código (`TITULOS_SERVICIO`, `AFECTA`, `OTRA_CORTE`, `NO_ROTULO`, …) viajaron con el código y, desde que Informado use la copia de `informado-procesamiento`, se editan en ese repositorio.
+Las listas que están en el código (`TITULOS_SERVICIO`, `AFECTA`, `OTRA_CORTE`, `NO_ROTULO`, …) viajaron con el código y, desde el 4/12, se editan en `informado-procesamiento`.
 
 ## 3. Temas (agrupador → app y titulador)
 
@@ -94,7 +95,7 @@ Un título no se rehace en cada corrida de 2 horas. Se mantiene igual mientras n
 
 - Cada título guarda `huella`: un resumen (hash) de los ids de las notas de la historia, ordenados. En cada corrida, el titulador compara la huella actual con la guardada. Si es la misma, copia el título anterior sin llamar al modelo.
 - Si entraron notas nuevas, se vuelve a evaluar. Más adelante, con el antetítulo, el título cambiaría solo si cambia el hecho central, no porque aparezcan derivados.
-- Para que esto funcione, el agrupador tiene que darle a la misma historia el mismo `id` de una corrida a otra. Hay que comprobarlo antes de conectar el titulador; los rótulos que hoy cambian solos (ver README) son una señal de que no todo es estable.
+- Para que esto funcione, el agrupador tiene que darle a la misma historia el mismo `id` de una corrida a otra. Los rótulos ya son estables (arreglado el 4/12, ver README); falta comprobar los ids a lo largo de varias corridas antes de conectar el titulador.
 
 ```json
 "<id de historia>": {"titulo": "…", "hecho_central": "…", "control_ok": true,
