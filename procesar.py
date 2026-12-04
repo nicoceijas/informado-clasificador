@@ -8,7 +8,12 @@
 5. Escribe actual.json, notas_semana.json y origen.json (de qué recolección salió) en la carpeta
    de salida, que el workflow publica en la rama `publicado`.
 
-Uso: python procesar.py RUTA_A_INFORMADO CARPETA_SALIDA [--anterior RUTA_A_ORIGEN_ANTERIOR] [--forzar]
+Ids estables (4/12): con --actual-anterior (el actual.json publicado antes), los temas y las historias
+que siguen siendo los mismos conservan su id (agrupador/continuidad.py). Los ids que se usaron se
+publican en ids_anterior.json, para que la verificación pueda repetir la corrida.
+
+Uso: python procesar.py RUTA_A_INFORMADO CARPETA_SALIDA [--anterior RUTA_A_ORIGEN_ANTERIOR]
+     [--actual-anterior RUTA_A_ACTUAL_ANTERIOR] [--forzar]
      [--disparo aviso|respaldo|manual]
 Sale con código 0 y escribe «nada_nuevo» en CARPETA_SALIDA/estado si no había nada que hacer.
 """
@@ -48,6 +53,7 @@ def main():
     ap.add_argument("informado")
     ap.add_argument("salida")
     ap.add_argument("--anterior", help="origen.json de la última publicación, para no repetir")
+    ap.add_argument("--actual-anterior", help="actual.json de la última publicación, para mantener los ids")
     ap.add_argument("--forzar", action="store_true", help="procesar aunque ya se haya hecho")
     ap.add_argument("--disparo", default="manual",
                     help="qué lanzó esta corrida: aviso (de Informado), respaldo (revisión cada 30 min) o manual")
@@ -65,8 +71,18 @@ def main():
             print(f"La recolección de {fin} ya estaba procesada.")
             return
 
+    extra = []
+    if a.actual_anterior and Path(a.actual_anterior).exists():
+        sys.path.insert(0, str(aqui))
+        from agrupador.continuidad import ids_de
+        try:
+            ids = ids_de(json.loads(Path(a.actual_anterior).read_text(encoding="utf-8")))
+            (sal / "ids_anterior.json").write_text(json.dumps(ids, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            extra = ["--ids-anterior", str(sal / "ids_anterior.json")]
+        except (ValueError, KeyError, TypeError) as e:
+            print(f"No se pudo leer el actual.json anterior ({e}): esta corrida no hereda ids.")
     r = subprocess.run([sys.executable, "-m", "agrupador", "--notas", str(inf / "datos/notas"),
-                        "--config", str(inf / "config"), "--salida", str(sal), "--ahora", fin],
+                        "--config", str(inf / "config"), "--salida", str(sal), "--ahora", fin, *extra],
                        cwd=aqui, capture_output=True, text=True)
     if r.returncode != 0:
         sys.stderr.write(r.stdout + r.stderr)

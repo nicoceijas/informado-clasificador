@@ -54,7 +54,10 @@ def main():
     else:
         with tempfile.TemporaryDirectory() as tmp:
             r = subprocess.run([sys.executable, "-m", "agrupador", "--notas", str(inf / "datos/notas"),
-                                "--config", str(inf / "config"), "--salida", tmp, "--ahora", generado],
+                                "--config", str(inf / "config"), "--salida", tmp, "--ahora", generado,
+                                # 4/12: los ids que heredó esa corrida (continuidad.py), si los hay.
+                                *(["--ids-anterior", str(publicado / "ids_anterior.json")]
+                                  if (publicado / "ids_anterior.json").exists() else [])],
                                cwd=aqui, capture_output=True, text=True)
             if r.returncode != 0:
                 sys.stderr.write(r.stdout + r.stderr)

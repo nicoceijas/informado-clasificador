@@ -30,6 +30,7 @@ import yaml
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from .config import CONFIG
+from .continuidad import ids_temas, notas_historias
 from .historias import PARAMS_HISTORIAS, armar_historias, propuesta
 from .stopwords import CLAVES_GENERICAS, STOPWORDS
 from .fechas import estado_por_fecha, fechas_en
@@ -37,6 +38,7 @@ from .texto import coincidencias, normalizar, quitar
 
 NOTAS = Path("datos") / "notas"   # lo fija __main__.py
 SALIDA = Path("datos") / "temas"  # lo fija __main__.py
+ANTERIOR = None                   # ids de la corrida anterior (continuidad.py); lo fija __main__.py
 AR = timezone(timedelta(hours=-3))
 
 PARAMS = {
@@ -480,6 +482,8 @@ def main(ahora=None):
             "notas": [resumen_nota(n) for n in notas],
         })
     temas.sort(key=lambda t: -t["puntaje"])
+    # Ids estables (4/12): el mismo tema conserva el id de la corrida anterior (continuidad.py).
+    ids_temas(temas, ANTERIOR)
 
     # Propuesta de la semana: hasta 2 por sección, completando hasta 12 con los de mayor puntaje.
     propuestos, por_sec = [], Counter()
@@ -523,7 +527,8 @@ def main(ahora=None):
     tu_dia = armar_tu_dia(todas, ahora, hoy, id_tema, {t["id"]: t for t in temas})
 
     # Historias de 7 días (pantalla «Temas»): temas de la misma sección que hablan de lo mismo.
-    historias = armar_historias(temas, hoy, tokens, [n["titulo"] for n in semana_todas])
+    historias = armar_historias(temas, hoy, tokens, [n["titulo"] for n in semana_todas],
+                                previas=notas_historias(ANTERIOR))
     propuestas, afuera = propuesta(historias)                      # por impacto (por defecto)
     propuestas_cuota, afuera_cuota = propuesta(historias, cuota=True)  # variedad: hasta 2 por sección
     hoy_historias = [h["id"] for h in sorted((h for h in historias if h["hoy"]), key=lambda h: (-h["hoy"], h["puesto"]))]

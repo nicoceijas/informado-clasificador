@@ -50,6 +50,8 @@ jobs:
       - name: Última publicación
         run: |
           git fetch -q origin publicado 2>/dev/null && git show origin/publicado:origen.json > /tmp/anterior.json || echo "todavía no hay publicación"
+          # Ids estables (4/12): el actual.json anterior, para que los mismos temas e historias conserven su id.
+          git show origin/publicado:actual.json > /tmp/actual_anterior.json 2>/dev/null || rm -f /tmp/actual_anterior.json
 
       - uses: actions/setup-python@v5
         with:
@@ -62,7 +64,7 @@ jobs:
         run: |
           # Qué lanzó la corrida (4/12): el aviso de Informado llega como workflow_dispatch; el respaldo, por horario.
           DISPARO=$([ "${{ github.event_name }}" = "schedule" ] && echo respaldo || echo aviso)
-          python procesar.py informado salida --anterior /tmp/anterior.json --disparo "$DISPARO" ${{ inputs.forzar && '--forzar' || '' }}
+          python procesar.py informado salida --anterior /tmp/anterior.json --actual-anterior /tmp/actual_anterior.json --disparo "$DISPARO" ${{ inputs.forzar && '--forzar' || '' }}
           echo "ESTADO=$(cat salida/estado)" >> "$GITHUB_ENV"
 
       - name: Publicar en la rama «publicado»

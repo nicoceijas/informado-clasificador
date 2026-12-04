@@ -24,6 +24,7 @@ from pathlib import Path
 import yaml
 
 from .config import CONFIG
+from .continuidad import id_historia
 from .stopwords import STOPWORDS
 from .texto import normalizar
 
@@ -242,14 +243,14 @@ def unir_temas(temas, analizador, params=PARAMS_HISTORIAS, equipos=None):
     return list(grupos.values())
 
 
-def armar_historias(temas, hoy, analizador, titulos_semana, params=PARAMS_HISTORIAS):
+def armar_historias(temas, hoy, analizador, titulos_semana, params=PARAMS_HISTORIAS, previas=None):
     """Lista de historias ordenadas por puntaje, con su puesto (1 = la que más pesó en la semana)."""
     df_semana, n_semana = frecuencias_semana(titulos_semana)
     hoy_iso = hoy.isoformat()
     historias = []
     for grupo in unir_temas(temas, analizador, params):
         miembros = [temas[i] for i in grupo]
-        # El id es el del tema que empezó primero: se mantiene aunque se sumen temas nuevos.
+        # El ancla es el tema que empezó primero (da la sección y, en la primera corrida, el id).
         ancla = min(miembros, key=lambda t: (min(n["fecha"] for n in t["notas"]), t["id"]))
         notas = {}
         for t in miembros:
@@ -275,7 +276,8 @@ def armar_historias(temas, hoy, analizador, titulos_semana, params=PARAMS_HISTOR
         dias = Counter(_dia(n["fecha"]) for n, _ in notas.values())
         diarios = {n["diario"] for n, _ in notas.values()}
         historias.append({
-            "id": ancla["id"],
+            # 4/12: si es la misma historia que en la corrida anterior, conserva su id (continuidad.py).
+            "id": id_historia(miembros, ancla["id"], previas),
             "temas": [t["id"] for t in sorted(miembros, key=lambda t: -t["puntaje"])],
             "seccion": ancla["seccion"],
             "seccion_nombre": ancla["seccion_nombre"],
