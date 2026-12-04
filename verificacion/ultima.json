@@ -1,18 +1,18 @@
 {
- "verificado": "2026-12-03T13:45:31+00:00",
- "informado_commit": "664c515",
- "hora_de_la_corrida": "2026-12-03T12:54:33+00:00",
+ "verificado": "2026-12-04T09:45:35+00:00",
+ "informado_commit": "b852e9b",
+ "hora_de_la_corrida": "2026-12-04T08:57:49+00:00",
  "identico": true,
  "archivos": {
   "actual.json": true,
   "notas_semana.json": true
  },
  "estadisticas": {
-  "notas_semana": 5166,
-  "grupos": 3311,
-  "temas": 494,
-  "historias": 424
+  "notas_semana": 5165,
+  "grupos": 3329,
+  "temas": 498,
+  "historias": 420
  },
- "salida_viejo": "{\"notas_semana\": 5166, \"grupos\": 3311, \"temas\": 494, \"historias\": 424} propuestos: 12 hoy: 9 afecta: 7",
- "salida_nuevo": "{\"notas_semana\": 5166, \"grupos\": 3311, \"temas\": 494, \"historias\": 424} propuestos: 12 hoy: 9 afecta: 7"
+ "salida_viejo": "{\"notas_semana\": 5165, \"grupos\": 3329, \"temas\": 498, \"historias\": 420} propuestos: 12 hoy: 4 afecta: 4",
+ "salida_nuevo": "{\"notas_semana\": 5165, \"grupos\": 3329, \"temas\": 498, \"historias\": 420} propuestos: 12 hoy: 4 afecta: 4"
 }
