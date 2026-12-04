@@ -79,36 +79,51 @@ Historia (`historias[]`): `id`, `temas` (ids), `seccion`, `seccion_nombre`, `tit
 
 `datos/temas/notas_semana.json`: lista para la búsqueda, cada nota como `{i: id, d: diario, t: título, u: url, f: fecha (16 caracteres), s: sección}`.
 
-## 4. Títulos (titulador → app) · propuesta, todavía no se publica
+### Ids estables (4/12, pedido de Nico)
 
-`titulos.json`, que la app leería además de `actual.json`. Si falta o un tema no está, la app usa el `titulo` de la historia, como hoy.
+El mismo tema y la misma historia conservan su `id` de una corrida a otra (`agrupador/continuidad.py`). «Procesar» le pasa al agrupador los ids de la corrida anterior, armados con el `actual.json` publicado antes, y publica esa entrada como `ids_anterior.json` junto a los demás archivos (Informado lo copia a `datos/temas/`), para que la verificación pueda repetir la corrida byte a byte.
+
+- Un tema hereda el id de uno anterior si comparten al menos la mitad de las notas de los dos lados.
+- Una historia conserva su id si la anterior era la misma (mismo criterio, con todas sus notas) y ese id sigue siendo el de uno de sus temas: el id de una historia es siempre el de uno de sus temas.
+- `ids_anterior.json`: `{"generado": "…", "temas": {"<id>": ["<id de nota>", …]}, "historias": {"<id>": ["<id de tema>", …]}}`.
+- Sin `ids_anterior.json` (por ejemplo, al simular a mano), los ids salen como antes: el del tema, sha1 de la nota de id más chico; el de la historia, el de su tema más viejo.
+
+## 4. Títulos (titulador → app) · en producción desde el 4/12
+
+`titulos.json`, en la rama `publicado` de `informado-titulos` (un solo commit que se reemplaza). «Publicar» de Informado lo revisa (`informado/consumir_titulos.py`: que se lea, que traiga `titulos` y que no sea más viejo) y lo copia a `datos/temas/titulos.json` y a la página. La app lo lee además de `actual.json`: si un tema tiene `titulo`, muestra ese; si no (falta, todavía no se tituló o el control lo descartó), muestra el `titulo` de la historia, que es el rótulo automático.
 
 ```json
 {
-  "generado": "2026-12-03T13:00:00+00:00",
-  "temas_de": "2026-12-03T12:55:00+00:00",
+  "generado": "2026-12-04T22:50:00+00:00",
+  "temas_de": "2026-12-04T20:59:22+00:00",
   "modelo": "qwen3.5-4b",
+  "pendientes": ["<id de historia>"],
+  "estadisticas": {"visibles": 86, "visibles_con_titulo": 80, "generados_esta_vuelta": 12,
+                   "descartados_esta_vuelta": 1, "errores_esta_vuelta": 0, "pendientes": 0, "segundos_esta_vuelta": 690},
+  "errores": [],
   "titulos": {
-    "<id de historia>": {"titulo": "Murió Warren Buffett a los 96 años",
-                          "hecho_central": "Murió Warren Buffett", "control_ok": true}
+    "<id de historia>": {"titulo": "Murió Warren Buffett a los 96 años", "propuesto": "Murió Warren Buffett a los 96 años",
+                          "hecho_central": "Murió Warren Buffett", "control_ok": true, "control_motivos": [],
+                          "rotulo": "Warren Buffett, imperio y fortuna", "rotulo_actual": "…", "huella": "9f2c41ab0e11",
+                          "n_notas": 35, "n_diarios": 8, "seccion": "economia", "generado": "…", "segundos": 54.1,
+                          "modelo": "qwen3.5-4b", "anteriores": [{"titulo": "…", "propuesto": "…", "rotulo": "…", "generado": "…", "n_notas": 30}]}
   }
 }
 ```
 
-`temas_de` es el `generado` del `actual.json` que se tituló: si no coincide con el que tiene la app, igual sirve para las historias cuyo id siga existiendo.
+- `titulo` es `null` si el control descartó el título; lo que propuso el modelo queda en `propuesto` y el motivo en `control_motivos`.
+- `temas_de` es el `generado` del `actual.json` que se tituló. Si la app tiene otro, igual sirve para las historias cuyo id siga existiendo.
+- `desactualizado: true`: cambiaron las notas de la historia y todavía no se rehízo; mientras tanto se muestra el anterior.
+- Se titulan las historias visibles (`semana.propuestos`, `hoy.historias`, `semana.propuestos_cuota`, `semana.afuera` y `semana.afuera_cuota`, en ese orden), con un tope de 100 minutos por vuelta; lo que no entra queda en `pendientes`.
+- Cada título generado queda además en `registro/AAAA-MM-DD.jsonl` (rama `main` de `informado-titulos`), con el rótulo automático al lado, para medir cómo anduvo.
 
 ### Requisito: títulos estables (pedido de Nico, 4/12)
 
 Un título no se rehace en cada corrida de 2 horas. Se mantiene igual mientras no cambien las notas que contiene la historia.
 
-- Cada título guarda `huella`: un resumen (hash) de los ids de las notas de la historia, ordenados. En cada corrida, el titulador compara la huella actual con la guardada. Si es la misma, copia el título anterior sin llamar al modelo.
-- Si entraron notas nuevas, se vuelve a evaluar. Más adelante, con el antetítulo, el título cambiaría solo si cambia el hecho central, no porque aparezcan derivados.
-- Para que esto funcione, el agrupador tiene que darle a la misma historia el mismo `id` de una corrida a otra. Los rótulos ya son estables (arreglado el 4/12, ver README); falta comprobar los ids a lo largo de varias corridas antes de conectar el titulador.
-
-```json
-"<id de historia>": {"titulo": "…", "hecho_central": "…", "control_ok": true,
-                      "huella": "9f2c41ab", "titulado": "2026-12-03T13:00:00+00:00"}
-```
+- Cada título guarda `huella`: sha1 de los ids de las notas de la historia, ordenados (12 caracteres). Si la huella es la misma, se copia el título anterior sin llamar al modelo, aunque la historia haya cambiado de id.
+- Si entraron notas nuevas, se vuelve a titular. Más adelante, con el antetítulo, el título cambiaría solo si cambia el hecho central, no porque aparezcan derivados.
+- Los ids ya son estables entre corridas (ver la sección 3, «Ids estables»).
 
 ## 5. Servicios (informado-servicios → app) · desde el 4/12
 
