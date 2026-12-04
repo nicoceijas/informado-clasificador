@@ -1,0 +1,80 @@
+name: Procesar y publicar el JSON
+
+# Toma la última recolección de Informado, corre el agrupador acá (no en Informado), valida el
+# resultado y lo publica en la rama `publicado` de este repositorio: actual.json, notas_semana.json
+# y origen.json. Informado lo va a leer de ahí.
+#
+# Etapa en sombra (desde el 4/12): Informado todavía genera su propio actual.json. Cada corrida
+# compara los dos (comparacion_sombra.json en la rama `publicado`) hasta que Nico apruebe que
+# Informado pase a consumir solo este JSON.
+on:
+  schedule:
+    - cron: "11,41 * * * *"   # cada 30 minutos mira si hay una recolección nueva; si no, termina enseguida
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Procesar aunque esa recolección ya esté publicada"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: procesar
+  cancel-in-progress: false
+
+jobs:
+  procesar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Traer las notas y la configuración de Informado
+        uses: actions/checkout@v4
+        with:
+          repository: nicoceijas/informado
+          path: informado
+          fetch-depth: 1
+          sparse-checkout: |
+            config
+            datos/notas
+            datos/ultima_recoleccion.json
+            datos/temas/actual.json
+          sparse-checkout-cone-mode: false
+
+      - name: Última publicación
+        run: |
+          git fetch -q origin publicado 2>/dev/null && git show origin/publicado:origen.json > /tmp/anterior.json || echo "todavía no hay publicación"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Procesar
+        run: |
+          python procesar.py informado salida --anterior /tmp/anterior.json ${{ inputs.forzar && '--forzar' || '' }}
+          echo "ESTADO=$(cat salida/estado)" >> "$GITHUB_ENV"
+
+      - name: Comparar con lo que genera Informado (etapa en sombra)
+        if: env.ESTADO == 'publicar'
+        run: python comparar_sombra.py salida informado salida/comparacion_sombra.json
+
+      - name: Publicar en la rama «publicado»
+        if: env.ESTADO == 'publicar'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd salida
+          rm -f estado
+          git init -q -b publicado
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Publicado: recolección $(python -c 'import json;print(json.load(open("origen.json"))["recoleccion_fin"])')"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" publicado
+          ls -la
