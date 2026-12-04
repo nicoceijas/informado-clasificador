@@ -447,7 +447,9 @@ def main(ahora=None):
         centralidad = sub[np.ix_(cand, cand)].mean(axis=1) + np.array([ajuste(semana[g[k]]) for k in cand])
         rep = notas[cand[int(np.argmax(centralidad))]]
         centroide = np.asarray(X[g].mean(axis=0)).ravel()
-        top = [nombre_termino(t) for t in terminos[np.argsort(centroide)[::-1][:8]] if centroide[vec.vocabulary_[t]] > 0]
+        # Orden estable (4/12): con el orden por defecto de numpy, los empates salían distintos según
+        # el procesador de la máquina, y la misma corrida daba otros términos en otra máquina.
+        top = [nombre_termino(t) for t in terminos[np.argsort(-centroide, kind="stable")[:8]] if centroide[vec.vocabulary_[t]] > 0]
         vistos, claves = set(), []
         for t in top:
             if not any(p in vistos for p in t.split()):
