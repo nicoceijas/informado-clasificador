@@ -1,14 +1,10 @@
 {
- "verificado": "2026-12-04T13:31:53+00:00",
- "informado_commit": "f521113",
- "procesamiento_commit": "abcba21",
- "hora_de_la_corrida": "2026-12-04T13:28:52+00:00",
- "ultimo_cambio_del_agrupador": "2026-12-04T10:27:15-03:00",
- "estado": "idéntico",
- "identico": true,
- "archivos": {
-  "actual.json": true,
-  "notas_semana.json": true
- },
- "salida": "{\"notas_semana\": 5168, \"grupos\": 3329, \"temas\": 490, \"historias\": 413} propuestos: 12 hoy: 15 afecta: 5"
+ "verificado": "2026-12-04T21:18:26+00:00",
+ "informado_commit": "c50eeb1",
+ "procesamiento_commit": "35e75c5",
+ "hora_de_la_corrida": "2026-12-04T20:59:22+00:00",
+ "ultimo_cambio_del_agrupador": "2026-12-04T18:17:59-03:00",
+ "estado": "esperando",
+ "identico": null,
+ "motivo": "El agrupador cambió después de la última corrida de Informado."
 }
